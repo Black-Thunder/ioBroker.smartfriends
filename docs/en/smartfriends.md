@@ -37,6 +37,8 @@ Additionally, ignoring SSL errors can be enabled here. This should only be used 
 Once the adapter instance (X) is successfully (=green) started, devices and data from the gateway are retrieved.
 For each supported device (Y), a separate object node is created. On the top level, all related functions are grouped under a master ID. Below that, child devices (Z1...N) are created per function.
 
+When the gateway announces a new device, the adapter adds it automatically if a supported definition was loaded at connection time. No restart or configuration change is needed. Repeated announcements do not rename, move or remove existing devices.
+
 ### smartfriends.X.info
 
 | id         | read | write | comment                                 |

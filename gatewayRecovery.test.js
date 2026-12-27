@@ -16,7 +16,7 @@ const inventory = {
 	newLanguageTranslation: {},
 };
 
-function gateway(replies, loginError = 0) {
+function gateway(replies, loginError = 0, inventoryUpdates = "") {
 	const sockets = [];
 	const requests = [];
 	const states = [];
@@ -74,7 +74,8 @@ function gateway(replies, loginError = 0) {
 					typeof reply === "number"
 						? { responseCode: -1, response: { errorCode: reply } }
 						: { responseCode: 1, currentTimestamp: 20261227140021, response: reply };
-				queueMicrotask(() => transport.emit("data", JSON.stringify(frame) + "\n"));
+				const updates = request.command === "getAllNewInfos" ? inventoryUpdates : "";
+				queueMicrotask(() => transport.emit("data", JSON.stringify(frame) + "\n" + updates));
 			},
 		});
 		sockets.push(transport);
@@ -285,5 +286,126 @@ describe("Gateway synchronization", () => {
 		assert.equal(timers.size, 0);
 		assert.equal(intervals.size, 0);
 		assert.deepEqual(states, [true, false]);
+	});
+});
+
+const drive = { deviceID: 2, masterDeviceID: 1, deviceName: "Drive", deviceDesignation: "Drive" };
+const definitions = [
+	{ deviceDesignation: "Drive", deviceType: { kind: "position" } },
+	{ deviceDesignation: "Unsupported", deviceType: { kind: "unknown" } },
+];
+const discoveryInventory = {
+	...inventory,
+	newCompatibilityConfiguration: { compatibleRadioStandards: [{ compatibleDevices: definitions }] },
+};
+
+function update(responseMessage, response) {
+	return JSON.stringify({ responseCode: 2, responseMessage, response }) + "\n";
+}
+
+const infoFrame = update("newDeviceInfo", drive);
+const valueFrame = update("newDeviceValue", { deviceID: 2, value: 42 });
+const flush = () => new Promise(resolve => setImmediate(resolve));
+
+describe("Runtime device discovery", () => {
+	afterEach(() => sinon.restore());
+
+	it("creates the master before its child once and applies immediate feedback in order", async () => {
+		const { bridge, sockets } = gateway([discoveryInventory]);
+		const create = sinon.stub().resolves();
+		const write = sinon.spy();
+		bridge.adapter.setObjectNotExistsAsync = create;
+		await bridge.Connect();
+		bridge.adapter.setStateAsync = write;
+		sockets[0].emit("data", infoFrame + infoFrame + valueFrame + update("newDeviceValue", { deviceID: 2, value: 0 }));
+		await flush();
+		assert.equal(create.firstCall?.args[0], "devices.1");
+		assert.equal(create.secondCall.args[0], "devices.1.2");
+		assert.equal(create.withArgs("devices.1.2.control.position").callCount, 1);
+		assert.deepEqual(write.args, [
+			["devices.1.2.control.position", 42, true],
+			["devices.1.2.control.position", 0, true],
+		]);
+		await bridge.handleDisconnect(true);
+	});
+
+	it("waits for the inventory when discovery follows the list reply in the same chunk", async () => {
+		const updates = infoFrame + update("newDeviceValue", { deviceID: "2", value: 42 });
+		const { bridge } = gateway([discoveryInventory], 0, updates);
+		bridge.adapter.setObjectNotExistsAsync = sinon.stub().resolves();
+		const write = sinon.spy();
+		bridge.adapter.setStateAsync = write;
+		await bridge.Connect();
+		await flush();
+		sinon.assert.calledWithExactly(write, "devices.1.2.control.position", 42, true);
+		await bridge.handleDisconnect(true);
+	});
+
+	it("ignores invalid and unsupported announcements and never moves known devices", async () => {
+		const { bridge, sockets } = gateway([{ ...discoveryInventory, newDeviceInfos: [drive] }]);
+		const create = sinon.stub().resolves();
+		bridge.adapter.setObjectNotExistsAsync = create;
+		await bridge.Connect();
+		create.resetHistory();
+		for (const change of [
+			{ masterDeviceID: 9, deviceName: "Changed" },
+			{ deviceID: 3, deviceDesignation: "Missing" },
+			{ deviceID: 4, deviceDesignation: "Unsupported" },
+			{ deviceID: "5.6" },
+			{ deviceID: null },
+			{ deviceID: 7, masterDeviceID: "8.9" },
+		]) {
+			sockets[0].emit("data", update("newDeviceInfo", { ...drive, ...change }));
+		}
+		await flush();
+		sinon.assert.notCalled(create);
+		assert.equal(bridge.deviceManager.getDevice(2).name, "Drive");
+		await bridge.handleDisconnect(true);
+	});
+
+	it("allows retry after failed creation and uses the standalone discovery path", async () => {
+		const { bridge, sockets, logs } = gateway([discoveryInventory]);
+		const create = sinon.stub().resolves();
+		create.onSecondCall().rejects(new Error("fixture"));
+		bridge.adapter.setObjectNotExistsAsync = create;
+		const write = sinon.spy();
+		await bridge.Connect();
+		bridge.adapter.setStateAsync = write;
+		const frame = update("newDeviceInfo", { ...drive, masterDeviceID: undefined });
+		sockets[0].emit("data", frame + valueFrame);
+		await flush();
+		assert.ok(logs.some(message => message.includes("Device update failed")));
+		assert.equal(bridge.deviceManager.getDevice(2), undefined);
+		sinon.assert.notCalled(write);
+		sockets[0].emit("data", frame + valueFrame);
+		await flush();
+		sinon.assert.calledOnceWithExactly(write, "devices.2.2.control.position", 42, true);
+		await bridge.handleDisconnect(true);
+	});
+
+	it("does not register or continue a delayed creation after reconnect", async () => {
+		const { bridge, sockets, timers } = gateway([discoveryInventory, discoveryInventory]);
+		const pending = sinon.promise();
+		const create = sinon.stub().resolves();
+		create.onSecondCall().returns(pending);
+		bridge.adapter.setObjectNotExistsAsync = create;
+		const write = sinon.spy();
+		await bridge.Connect();
+		bridge.adapter.setStateAsync = write;
+		sockets[0].emit("data", infoFrame + valueFrame);
+		await flush();
+		sinon.assert.calledTwice(create);
+		await bridge.handleDisconnect();
+		await timers.keys().next().value();
+		write.resetHistory();
+		sockets[1].emit("data", update("newDeviceInfo", { ...drive, masterDeviceID: 3 }) + valueFrame);
+		await flush();
+		const count = create.callCount;
+		pending.resolve(undefined);
+		await flush();
+		assert.equal(create.callCount, count);
+		assert.equal(bridge.deviceManager.getDevice(2).devicePrefix, "devices.3.2");
+		sinon.assert.calledOnceWithExactly(write, "devices.3.2.control.position", 42, true);
+		await bridge.handleDisconnect(true);
 	});
 });
