@@ -43,6 +43,8 @@ Dabei wird auf der oberen Ebene alle zugehörigen Funktionen unter einer Master-
 | ---------- | :----: | :------: | ----------------------------------------- |
 | connection |   X    |    -     | Gibt den Verbindungsstatus zum Gateway an |
 
+Der Adapter setzt `connection` erst nach erfolgreicher Gerätesynchronisierung auf `true`. Bei Fehler 72 fordert er die Listen einmal in derselben Sitzung erneut an. Schlägt die Synchronisierung weiterhin fehl, schließt er die Verbindung. Nach drei Wiederholungsversuchen im Abstand von jeweils 10 Sekunden wartet er vor jedem weiteren Versuch 30 Minuten. Bestehende Installationen benötigen keine Konfigurationsänderung.
+
 ### smartfriends.X.gateway
 
 | ID           | lesbar | änderbar | Bemerkung                            |

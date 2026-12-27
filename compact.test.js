@@ -36,7 +36,7 @@ function createCompactFactory() {
 
 				async setObjectNotExistsAsync() {}
 				async setStateChangedAsync() {}
-				async setForeignState() {}
+				async setForeignStateAsync() {}
 			},
 			Credentials: {
 				getCredentialForm: () => "login",
