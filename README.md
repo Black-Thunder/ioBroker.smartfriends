@@ -34,6 +34,10 @@ The adapter establishes a direct connection to the gateway to control and query 
 	### __WORK IN PROGRESS__
 -->
 
+### __WORK IN PROGRESS__
+
+- (Black-Thunder) Removed authentication data and raw gateway messages from debug logs
+
 ### 2.1.0 (2026-08-26)
 
 - (Black-Thunder) Adapter requires js-controller >=7.2.2 and admin >=7.9.0 now
