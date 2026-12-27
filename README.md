@@ -33,6 +33,10 @@ The adapter establishes a direct connection to the gateway to control and query 
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
+### __WORK IN PROGRESS__
+
+- (Black-Thunder) Fix lost gateway messages when a network chunk contains a complete message and part of the next one.
+
 ### 2.2.0-alpha.0 (2026-12-27)
 
 - (Black-Thunder) Isolate gateway connections so stopping an instance or changing its credentials does not disconnect other instances in compact mode.
