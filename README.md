@@ -35,6 +35,7 @@ The adapter establishes a direct connection to the gateway to control and query 
 -->
 ### __WORK IN PROGRESS__
 
+- (Black-Thunder) Keep device updates on the original state paths and route standalone controls to the correct device.
 - (Black-Thunder) Reconnect after a gateway command timeout and fail outstanding commands so late replies cannot confirm another command.
 - (Black-Thunder) Fix lost gateway messages when a network chunk contains a complete message and part of the next one.
 
