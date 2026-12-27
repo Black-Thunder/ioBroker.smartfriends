@@ -36,6 +36,7 @@ The adapter establishes a direct connection to the gateway to control and query 
 
 ### __WORK IN PROGRESS__
 
+- (Black-Thunder) Isolate gateway connections so stopping an instance or changing its credentials does not disconnect other instances in compact mode.
 - (Black-Thunder) Request full device lists after login, retry gateway error 72 once per session and correct calendar timestamps
 - (Black-Thunder) Close failed sessions, apply reconnect delays and report a connection only after device synchronization
 - (Black-Thunder) Acknowledge numeric controls only with values reported by the gateway.

@@ -162,12 +162,7 @@ class Smartfriends extends utils.Adapter {
 				if (!credential) {
 					this.log.warn(`Credential was deleted. Connection to the gateway will be stopped.`);
 
-					if (this.bridge) {
-						void this.bridge.handleDisconnect(true);
-						this.bridge = null;
-					}
-
-					await this.setAdapterConnectionState(false);
+					await this.disconnectGateway();
 					return;
 				}
 
@@ -187,8 +182,7 @@ class Smartfriends extends utils.Adapter {
 				this.log.info(`Credential changed. Reconnecting to gateway...`);
 
 				if (this.bridge) {
-					void this.bridge.handleDisconnect(true);
-					this.bridge = null;
+					void this.disconnectGateway();
 				}
 
 				await this.connectToGateway({
@@ -286,6 +280,13 @@ class Smartfriends extends utils.Adapter {
 		}
 	}
 
+	disconnectGateway() {
+		const bridge = this.bridge;
+		this.bridge = null;
+		this.deviceManager?.setBridge(null);
+		return bridge ? bridge.handleDisconnect(true) : this.setAdapterConnectionState(false);
+	}
+
 	async connectToGateway(credentials) {
 		this.log.info("Connecting to gateway and retrieving data...");
 
@@ -349,10 +350,7 @@ class Smartfriends extends utils.Adapter {
 	async onUnload(callback) {
 		this.stopping = true;
 		try {
-			const disconnected = this.bridge
-				? this.bridge.handleDisconnect(true)
-				: this.setAdapterConnectionState(false);
-			this.bridge = null;
+			const disconnected = this.disconnectGateway();
 			await Promise.all([disconnected, this.credentialUnsubscribe?.()]);
 			this.credentialUnsubscribe = null;
 
