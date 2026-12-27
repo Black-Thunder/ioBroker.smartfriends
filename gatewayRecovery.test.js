@@ -308,6 +308,96 @@ const infoFrame = update("newDeviceInfo", drive);
 const valueFrame = update("newDeviceValue", { deviceID: 2, value: 42 });
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
+describe("Partial gateway inventories", () => {
+	afterEach(() => sinon.restore());
+
+	for (const [label, reply] of Object.entries({
+		empty: { newDeviceInfos: [] },
+		partial: { ...discoveryInventory, newDeviceInfos: [drive], newDeviceValues: null, newLanguageTranslation: null },
+		missing: {
+			newDeviceInfos: [drive],
+			newCompatibilityConfiguration: discoveryInventory.newCompatibilityConfiguration,
+		},
+		malformedValues: { ...discoveryInventory, newDeviceInfos: [drive], newDeviceValues: {} },
+	})) {
+		it(`accepts an explicit inventory without optional lists: ${label}`, async () => {
+			const { bridge, states } = gateway([reply]);
+			bridge.adapter.setObjectNotExistsAsync = sinon.stub().resolves();
+			await bridge.Connect();
+			assert.deepEqual(states, [true]);
+			assert.equal(bridge.deviceManager.getAllDevices().length, reply.newDeviceInfos.length);
+			await bridge.handleDisconnect(true);
+		});
+	}
+
+	it("uses valid siblings and keeps known devices across partial reconnects", async () => {
+		const { bridge, states, logs, timers } = gateway([
+			{
+				newCompatibilityConfiguration: {
+					compatibleRadioStandards: [
+						null,
+						{ compatibleDevices: {} },
+						{
+							compatibleDevices: [
+								null,
+								{ deviceDesignation: "Drive", deviceType: {} },
+								{ ...definitions[0], deviceType: { kind: "position", switchingValues: [null] } },
+							],
+						},
+					],
+				},
+				newLanguageTranslation: { newTranslatedStrings: [null] },
+				newDeviceInfos: [null, { ...drive, deviceID: "bad.id" }, { ...drive, deviceName: "private-name" }],
+				newDeviceValues: [null, {}, { deviceID: 2, value: 0, valueTimestamp: { toString: null } }],
+			},
+			{ newDeviceValues: [{ deviceID: 2, value: 42 }] },
+			{ newDeviceInfos: [] },
+		]);
+		bridge.adapter.setObjectNotExistsAsync = sinon.stub().resolves();
+		const write = sinon.spy();
+		bridge.adapter.setStateAsync = write;
+		const remove = sinon.spy(bridge.deviceManager, "deleteDevice");
+		await bridge.Connect();
+		for (let i = 0; i < 3; i++) {
+			assert.equal(states.at(-1), true);
+			assert.equal(bridge.deviceManager.getAllDevices().length, 1);
+			if (i < 2) {
+				await bridge.handleDisconnect();
+				const retry = timers.keys().next().value;
+				timers.delete(retry);
+				await retry();
+			}
+		}
+		sinon.assert.calledWithExactly(write, "devices.1.2.control.position", 0, true);
+		sinon.assert.calledWithExactly(write, "devices.1.2.control.position", 42, true);
+		sinon.assert.notCalled(remove);
+		assert.doesNotMatch(logs.join(" "), /bad\.id|private-name|value=42|position = 42/);
+		await bridge.handleDisconnect(true);
+	});
+
+	for (const [label, reply] of Object.entries({
+		absent: null,
+		valuesOnly: { newDeviceValues: [] },
+		metadata: { newLanguageTranslation: {} },
+		malformed: { ...inventory, newDeviceInfos: "private-marker" },
+		invalid: { ...inventory, newDeviceInfos: [{}] },
+		unresolved: { ...inventory, newDeviceInfos: [drive] },
+		unknown: { newDeviceValues: [{ deviceID: 2, value: 42 }] },
+	})) {
+		it(`rejects unusable inventory: ${label}`, async () => {
+			const { bridge, states, logs, timers, intervals, requests } = gateway([72, reply]);
+			bridge.retryCounter = 3;
+			await bridge.Connect();
+			assert.equal(requests.length, 2);
+			assert.deepEqual(states, [false]);
+			assert.equal(intervals.size, 0);
+			assert.deepEqual([...timers.values()], [1800000]);
+			assert.doesNotMatch(logs.join(" "), /private-marker|lists synchronized/);
+			await bridge.handleDisconnect(true);
+		});
+	}
+});
+
 describe("Runtime device discovery", () => {
 	afterEach(() => sinon.restore());
 

@@ -49,6 +49,8 @@ When the adapter connects or reconnects, it updates existing states to match the
 
 The adapter sets `connection` to `true` only after device synchronization succeeds. On error 72 it requests the lists once more in the same session. If synchronization still fails, it closes the connection. After three retries 10 seconds apart, it waits 30 minutes before each further attempt. Existing installations require no configuration changes.
 
+The adapter processes valid devices even if initial values or translations are missing. An explicitly empty device list is valid. On reconnect, values for known devices can also be used without a device list. If the reply contains neither an explicit empty list nor usable device data, the adapter retries. Missing entries never cause existing objects to be deleted.
+
 ### smartfriends.X.gateway
 
 | ID           | read | write | comment                         |
