@@ -11,13 +11,17 @@ const commonDefines = require("./lib/helpers/CommonDefines");
 const DeviceManager = require("./lib/devices/DeviceManager");
 
 // Default gateway parameters
-const defaultPort = 4900;
+const { native } = require("./io-package.json");
 const defaultShcVersion = "3.7.4";
 const defaultShcApiVersion = "3.4";
 const defaultCSymbol = "D19033i";
 
 class ConfigValidator {
 	static validate(config) {
+		if (config.smartFriendsPort === undefined) {
+			config.smartFriendsPort = native.smartFriendsPort;
+		}
+
 		// Regex definitions matching the frontend
 		const regex = {
 			ip: /^(\d{1,3}\.){3}\d{1,3}$/,
@@ -31,7 +35,7 @@ class ConfigValidator {
 				return typeof ip === "string" && regex.ip.test(ip.trim());
 			},
 			smartFriendsPort: function (port) {
-				return typeof port === "number" && port > 0 && port < 65536;
+				return Number.isInteger(port) && port > 0 && port < 65536;
 			},
 			smartFriendsCSymbol: function (cs) {
 				return typeof cs === "string" && regex.cSymbol.test(cs.trim());
@@ -53,7 +57,6 @@ class ConfigValidator {
 		}
 
 		// Set defaults
-		config.smartFriendsPort = config.smartFriendsPort || defaultPort;
 		config.smartFriendsCSymbol = config.smartFriendsCSymbol || defaultCSymbol;
 		config.smartFriendsShcVersion = config.smartFriendsShcVersion || defaultShcVersion;
 		config.smartFriendsShApiVersion = config.smartFriendsShApiVersion || defaultShcApiVersion;

@@ -51,6 +51,41 @@ function createCompactFactory() {
 	});
 }
 
+describe("Gateway port", () => {
+	const { native } = require("./io-package.json");
+	const createAdapter = createCompactFactory();
+
+	async function getBridgePort(settings) {
+		const adapter = createAdapter();
+		adapter.config = { ...native, smartFriendsIP: "192.0.2.1", ...settings };
+		try {
+			await adapter.checkSettings();
+			await adapter.initObjects();
+			await adapter.connectToGateway({});
+			return adapter.bridge.port;
+		} finally {
+			await adapter.onUnload(() => {});
+		}
+	}
+
+	it("uses the native default when the port is missing", async () => {
+		assert.equal(native.smartFriendsPort, 4300);
+		assert.equal(await getBridgePort({ smartFriendsPort: undefined }), native.smartFriendsPort);
+	});
+
+	for (const port of [1, 4900, 65535]) {
+		it(`preserves configured port ${port}`, async () => {
+			assert.equal(await getBridgePort({ smartFriendsPort: port }), port);
+		});
+	}
+
+	for (const port of [0, 65536, 4300.5, "4900", null]) {
+		it(`rejects invalid port ${JSON.stringify(port)}`, async () => {
+			await assert.rejects(getBridgePort({ smartFriendsPort: port }), /Invalid smartFriendsPort/);
+		});
+	}
+});
+
 describe("Compact mode bridge isolation", () => {
 	async function startPair() {
 		const createAdapter = createCompactFactory();
