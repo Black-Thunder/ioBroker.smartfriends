@@ -33,8 +33,7 @@ The adapter establishes a direct connection to the gateway to control and query 
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
-
-### **WORK IN PROGRESS**
+### 2.2.0-alpha.1 (2026-12-27)
 
 - (Black-Thunder) Process usable entries in partial gateway replies and retry synchronization when the inventory is unusable.
 - (Black-Thunder) Refresh limits, units, enum options and button commands on existing states when device capabilities change.
@@ -69,11 +68,6 @@ The adapter establishes a direct connection to the gateway to control and query 
 - (Black-Thunder) Connection and reconnection logic to the gateway was refactored
 - (Black-Thunder) Additional irrelevant gateway messages are now ignored
 - (Black-Thunder) Adapter requires admin version >=7.6.20 now
-
-### 1.3.5 (2026-02-24)
-
-- (Black-Thunder) Additional logging when connection parameters are incorrect was added
-- (Black-Thunder) Validation of the adapter configuration in the GUI was added
 
 [Older changelogs can be found there](CHANGELOG_OLD.md)
 
