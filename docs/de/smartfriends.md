@@ -13,7 +13,7 @@ Um diesen Adapter korrekt verwenden zu können, müssen folgende Vorbereitungen 
 Der Adapter legt basierend auf den Daten vom Gateway automatisch die passenden States an.
 Grundsätzlich sollten daher alle Gerätetypen unterstützt werden.
 
-Falls States dennoch fehlerhaft sind oder komplett fehlen, bitte einen Issue mit einem vollständigen Debug-Log erstellen.
+Falls Datenpunkte fehlen oder fehlerhaft sind, bitte ein Issue mit dem relevanten Auszug aus dem Debug-Log erstellen. Vor dem Teilen persönliche Daten und Zugangsdaten entfernen.
 
 ## Konfiguration
 

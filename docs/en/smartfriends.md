@@ -13,7 +13,7 @@ To use this adapter correctly, the following preparations must be made:
 The adapter automatically creates the appropriate states based on the data reported by the gateway.
 In principle, all device types should be supported.
 
-If any states are missing or incorrect, please open an issue and include a full debug log.
+If any states are missing or incorrect, please open an issue with the relevant debug log excerpt. Remove personal data and credentials before sharing.
 
 ## Configuration
 

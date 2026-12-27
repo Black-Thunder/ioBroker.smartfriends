@@ -107,17 +107,19 @@ class Smartfriends extends utils.Adapter {
 				);
 			}
 
-			const credential = await utils.Credentials.getCredentials(this, credentialId);
+			const credential = await utils.Credentials.getCredentials(this, credentialId).catch(() => {
+				throw new Error("Cannot read the configured SmartFriends credentials. Check the credentials manager.");
+			});
 
 			if (utils.Credentials.getCredentialForm(credential.values) !== "login") {
-				throw new Error(`Credential "${credentialId}" must contain login and password.`);
+				throw new Error(`Credential must contain login and password.`);
 			}
 
 			const login = credential.values.login;
 			const password = credential.values.password;
 
 			if (typeof login !== "string" || !login.trim() || typeof password !== "string" || !password) {
-				throw new Error(`Credential "${credentialId}" is incomplete.`);
+				throw new Error(`Credential is incomplete.`);
 			}
 
 			return {
@@ -152,14 +154,12 @@ class Smartfriends extends utils.Adapter {
 			return;
 		}
 
-		this.log.debug(`Subscribing to credential changes: ${credentialId}`);
-
 		this.credentialUnsubscribe = await utils.Credentials.subscribeCredentials(
 			this,
 			credentialId,
-			async (id, credential) => {
+			async (_id, credential) => {
 				if (!credential) {
-					this.log.warn(`Credential "${id}" was deleted. Connection to the gateway will be stopped.`);
+					this.log.warn(`Credential was deleted. Connection to the gateway will be stopped.`);
 
 					if (SchellenbergBridge) {
 						SchellenbergBridge.handleDisconnect(true);
@@ -171,7 +171,7 @@ class Smartfriends extends utils.Adapter {
 				}
 
 				if (utils.Credentials.getCredentialForm(credential.values) !== "login") {
-					this.log.error(`Credential "${id}" must contain login and password.`);
+					this.log.error(`Credential must contain login and password.`);
 					return;
 				}
 
@@ -179,11 +179,11 @@ class Smartfriends extends utils.Adapter {
 				const password = credential.values.password;
 
 				if (typeof login !== "string" || !login.trim() || typeof password !== "string" || !password) {
-					this.log.error(`Credential "${id}" is incomplete.`);
+					this.log.error(`Credential is incomplete.`);
 					return;
 				}
 
-				this.log.info(`Credential "${id}" changed. Reconnecting to gateway...`);
+				this.log.info(`Credential changed. Reconnecting to gateway...`);
 
 				if (SchellenbergBridge) {
 					SchellenbergBridge.handleDisconnect(true);
@@ -197,8 +197,6 @@ class Smartfriends extends utils.Adapter {
 				});
 			},
 		);
-
-		this.log.debug(`Subscribed to credential changes: ${credentialId}`);
 	}
 
 	async initObjects() {
@@ -289,9 +287,6 @@ class Smartfriends extends utils.Adapter {
 
 	async connectToGateway(credentials) {
 		this.log.info("Connecting to gateway and retrieving data...");
-		this.log.debug(
-			`IP: ${this.config.smartFriendsIP} - Port: ${this.config.smartFriendsPort} - CSymbol: ${this.config.smartFriendsCSymbol} - SHCVersion: ${this.config.smartFriendsShcVersion} - SHAPIVersion: ${this.config.smartFriendsShApiVersion}`,
-		);
 
 		SchellenbergBridge = new schellenbergBridge.SchellenbergBridge(this, credentials);
 
@@ -322,10 +317,6 @@ class Smartfriends extends utils.Adapter {
 			const credentials = await this.resolveCredentials();
 
 			this.log.debug(`Managed credentials: ${credentials.managed}`);
-
-			if (credentials.managed) {
-				this.log.debug(`Credential ID: ${this.config.smartFriendsCredentialId}`);
-			}
 
 			await this.connectToGateway(credentials);
 
