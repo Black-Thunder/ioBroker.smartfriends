@@ -1,4 +1,5 @@
 # Older changes
+
 ## 1.3.5 (2026-02-24)
 
 - (Black-Thunder) Additional logging when connection parameters are incorrect was added

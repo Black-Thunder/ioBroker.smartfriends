@@ -33,6 +33,7 @@ The adapter establishes a direct connection to the gateway to control and query 
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
+
 ### 2.2.0-alpha.1 (2026-12-27)
 
 - (Black-Thunder) Process usable entries in partial gateway replies and retry synchronization when the inventory is unusable.
