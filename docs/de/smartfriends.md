@@ -37,6 +37,8 @@ Zusätzlich kann hier das Ignorieren von SSL-Fehlern aktiviert werden. Dies soll
 Nachdem die Adapter-Instanz (X) erfolgreich (=grün) gestartet wurde, werden die Geräte inklusive Daten aus dem Gatewway abgerufen. Für jedes unterstützte Gerät (Y) wird ein separater Objekt-Knoten angelegt.
 Dabei wird auf der oberen Ebene alle zugehörigen Funktionen unter einer Master-ID gruppiert. Darunter sind dann pro Funktion Child-Geräte (Z1...N) angelegt.
 
+Meldet das Gateway ein neues Gerät, legt der Adapter es automatisch an, sofern beim Verbindungsaufbau eine unterstützte Gerätedefinition geladen wurde. Ein Neustart oder eine Konfigurationsänderung ist nicht nötig. Wiederholte Meldungen benennen bestehende Geräte nicht um, verschieben oder entfernen sie nicht.
+
 ### smartfriends.X.info
 
 | ID         | lesbar | änderbar | Bemerkung                                 |
