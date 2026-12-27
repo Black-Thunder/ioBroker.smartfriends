@@ -10,8 +10,6 @@ const schellenbergBridge = require("./lib/SchellenbergBridge");
 const commonDefines = require("./lib/helpers/CommonDefines");
 const DeviceManager = require("./lib/devices/DeviceManager");
 
-let SchellenbergBridge = null;
-
 // Default gateway parameters
 const defaultPort = 4900;
 const defaultShcVersion = "3.7.4";
@@ -72,6 +70,7 @@ class Smartfriends extends utils.Adapter {
 			name: "smartfriends",
 		});
 
+		this.bridge = null;
 		this.credentialUnsubscribe = null;
 
 		this.on("ready", this.onReady.bind(this));
@@ -161,10 +160,7 @@ class Smartfriends extends utils.Adapter {
 				if (!credential) {
 					this.log.warn(`Credential was deleted. Connection to the gateway will be stopped.`);
 
-					if (SchellenbergBridge) {
-						SchellenbergBridge.handleDisconnect(true);
-						SchellenbergBridge = null;
-					}
+					this.disconnectGateway();
 
 					await this.setAdapterConnectionState(false);
 					return;
@@ -185,10 +181,7 @@ class Smartfriends extends utils.Adapter {
 
 				this.log.info(`Credential changed. Reconnecting to gateway...`);
 
-				if (SchellenbergBridge) {
-					SchellenbergBridge.handleDisconnect(true);
-					SchellenbergBridge = null;
-				}
+				this.disconnectGateway();
 
 				await this.connectToGateway({
 					login,
@@ -285,16 +278,22 @@ class Smartfriends extends utils.Adapter {
 		}
 	}
 
+	disconnectGateway() {
+		this.deviceManager?.setBridge(null);
+		this.bridge?.handleDisconnect(true);
+		this.bridge = null;
+	}
+
 	async connectToGateway(credentials) {
 		this.log.info("Connecting to gateway and retrieving data...");
 
-		SchellenbergBridge = new schellenbergBridge.SchellenbergBridge(this, credentials);
+		this.bridge = new schellenbergBridge.SchellenbergBridge(this, credentials);
 
 		if (this.deviceManager != null) {
-			this.deviceManager.setBridge(SchellenbergBridge);
+			this.deviceManager.setBridge(this.bridge);
 		}
 
-		await SchellenbergBridge.Connect();
+		await this.bridge.Connect();
 	}
 
 	async setAdapterConnectionState(isConnected) {
@@ -341,10 +340,7 @@ class Smartfriends extends utils.Adapter {
 				this.credentialUnsubscribe = null;
 			}
 
-			if (SchellenbergBridge) {
-				SchellenbergBridge.handleDisconnect(true);
-				SchellenbergBridge = null;
-			}
+			this.disconnectGateway();
 
 			await this.setAdapterConnectionState(false);
 

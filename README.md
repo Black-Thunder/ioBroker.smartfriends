@@ -36,6 +36,7 @@ The adapter establishes a direct connection to the gateway to control and query 
 
 ### __WORK IN PROGRESS__
 
+- (Black-Thunder) Isolate gateway connections so stopping an instance or changing its credentials does not disconnect other instances in compact mode.
 - (Black-Thunder) Acknowledge numeric controls only with values reported by the gateway.
 - (Black-Thunder) Trigger buttons only on `true` and reset only buttons after sending.
 - (Black-Thunder) Removed authentication data and raw gateway messages from debug logs
