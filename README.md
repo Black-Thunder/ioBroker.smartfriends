@@ -35,6 +35,7 @@ The adapter establishes a direct connection to the gateway to control and query 
 -->
 ### __WORK IN PROGRESS__
 
+- (Black-Thunder) Reconnect after a gateway command timeout and fail outstanding commands so late replies cannot confirm another command.
 - (Black-Thunder) Fix lost gateway messages when a network chunk contains a complete message and part of the next one.
 
 ### 2.2.0-alpha.0 (2026-12-27)

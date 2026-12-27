@@ -6,6 +6,7 @@ const tls = require("node:tls");
 const sinon = require("sinon");
 const { afterEach, describe, it } = require("mocha");
 const { SchellenbergBridge } = require("./lib/SchellenbergBridge");
+const commands = require("./lib/comunication/CommandFactory").default;
 const dates = require("./lib/comunication/comModel/JSONHelper").default;
 
 const inventory = {
@@ -196,6 +197,78 @@ describe("Gateway synchronization", () => {
 		assert.deepEqual(states, [false]);
 		assert.equal(timers.size, 0);
 		assert.equal(intervals.size, 0);
+	});
+
+	for (const expiredIndex of [0, 1]) {
+		it(`isolates late replies after command ${expiredIndex + 1} times out`, async () => {
+			const { bridge, timers, intervals, sockets, states, requests } = gateway([
+				inventory,
+				undefined,
+				undefined,
+				inventory,
+			]);
+			await bridge.Connect();
+			const send = value => bridge.sendAndReceiveCommand(commands.createSetDeviceValueCmd(12, value));
+			const first = send(10);
+			const second = send(20);
+			const results = Promise.allSettled([first.promise, second.promise]);
+			const deadlines = [...timers.keys()];
+			deadlines[expiredIndex]();
+			assert.equal(bridge.promiseQueue.length, 0);
+			assert.ok(sockets[0].destroy.calledOnce);
+			assert.equal(intervals.size, 0);
+			assert.throws(() => send(30), /not ready/);
+			const outcomes = (await results).map(outcome => {
+				assert.equal(outcome.status, "rejected");
+				return outcome.reason;
+			});
+			assert.equal(outcomes[expiredIndex], "timeout");
+			assert.match(outcomes[1 - expiredIndex].message, /disconnected/);
+			assert.deepEqual([...timers.values()], [10000]);
+			const retry = timers.keys().next().value;
+			timers.delete(retry);
+			await retry();
+			assert.deepEqual(states, [true, false, true]);
+			assert.equal(requests.length, 4);
+
+			const current = send(40);
+			deadlines[1 - expiredIndex]();
+			sockets[0].emit("data", '{"responseCode":1}\n{"responseCode":-1}\n');
+			assert.equal(bridge.promiseQueue.length, 1);
+			sockets[1].emit("data", '{"responseCode":1,"response":{"value":40}}\n');
+			assert.deepEqual((await current.promise).response, { value: 40 });
+			assert.equal(timers.size, 0);
+			await bridge.handleDisconnect(true);
+		});
+	}
+
+	it("does not leave a pending deadline or queue entry after a write failure", async () => {
+		const { bridge, sockets, timers } = gateway([inventory]);
+		await bridge.Connect();
+		sinon.stub(sockets[0], "write").onSecondCall().throws(new Error("Write failed"));
+		const pending = bridge.sendAndReceiveCommand(commands.createSetDeviceValueCmd(12, 10));
+		await assert.rejects(pending.promise, /Write failed/);
+		assert.equal(bridge.promiseQueue.length, 0);
+		assert.deepEqual([...timers.values()], [10000]);
+		await bridge.handleDisconnect(true);
+	});
+
+	it("keeps FIFO order and ignores cleared deadlines after success or error", async () => {
+		const { bridge, timers, sockets } = gateway([inventory]);
+		await bridge.Connect();
+		const first = bridge.sendAndReceiveCommand(commands.createSetDeviceValueCmd(12, 10));
+		const second = bridge.sendAndReceiveCommand(commands.createSetDeviceValueCmd(12, 20));
+		const deadlines = [...timers.keys()];
+		const failed = assert.rejects(second.promise, { response: { errorCode: 72 } });
+		sockets[0].emit("data", '{"responseCode":2}\n{"responseCode":1}\n');
+		deadlines[0]();
+		sockets[0].emit("data", '{"responseCode":-1,"response":{"errorCode":72}}\n');
+		deadlines[1]();
+		assert.equal((await first.promise).responseCode, 1);
+		await failed;
+		assert.equal(timers.size, 0);
+		assert.ok(sockets[0].destroy.notCalled);
+		await bridge.handleDisconnect(true);
 	});
 
 	it("ignores stale close events and cancels pending requests on unload", async () => {
