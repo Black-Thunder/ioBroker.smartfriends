@@ -39,6 +39,8 @@ Dabei wird auf der oberen Ebene alle zugehörigen Funktionen unter einer Master-
 
 Meldet das Gateway ein neues Gerät, legt der Adapter es automatisch an, sofern beim Verbindungsaufbau eine unterstützte Gerätedefinition geladen wurde. Ein Neustart oder eine Konfigurationsänderung ist nicht nötig. Wiederholte Meldungen benennen bestehende Geräte nicht um, verschieben oder entfernen sie nicht.
 
+Bei jedem Verbindungsaufbau gleicht der Adapter Grenzwerte, Einheiten, Auswahlmöglichkeiten und Tastenbefehle bestehender Datenpunkte mit dem Gateway ab. Dieser Abgleich der Metadaten lässt IDs, Werte, eigene Namen und History-Einstellungen unverändert.
+
 ### smartfriends.X.info
 
 | ID         | lesbar | änderbar | Bemerkung                                 |
