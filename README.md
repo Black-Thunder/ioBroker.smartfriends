@@ -38,6 +38,8 @@ The adapter establishes a direct connection to the gateway to control and query 
 
 - (Black-Thunder) Request full device lists after login, retry gateway error 72 once per session and correct calendar timestamps
 - (Black-Thunder) Close failed sessions, apply reconnect delays and report a connection only after device synchronization
+- (Black-Thunder) Acknowledge numeric controls only with values reported by the gateway.
+- (Black-Thunder) Trigger buttons only on `true` and reset only buttons after sending.
 - (Black-Thunder) Removed authentication data and raw gateway messages from debug logs
 
 ### 2.1.0 (2026-08-26)

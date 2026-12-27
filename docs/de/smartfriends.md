@@ -66,6 +66,8 @@ Diese States sind abhängig vom Gerätetypen.
 
 #### Steuerstates (boolean)
 
+Nur `true` löst einen Befehl aus. Danach setzt der Adapter den Taster auf `false` zurück.
+
 | ID     | lesbar | änderbar | Bemerkung                      |
 | ------ | :----: | :------: | ------------------------------ |
 | on     |   -    |    X     | Gerät einschalten              |
@@ -76,6 +78,8 @@ Diese States sind abhängig vom Gerätetypen.
 | toggle |   -    |    X     | Zustand des Geräts invertieren |
 
 #### Steuerstates (number)
+
+Position, Helligkeit und Solltemperatur bleiben nach dem Senden unbestätigt (`ack: false`), bis das Gateway einen Wert meldet. Der Adapter bestätigt diesen Wert, auch wenn er vom Sollwert abweicht. Bestehende State-IDs bleiben unverändert.
 
 | ID       | lesbar | änderbar | Bemerkung                              |
 | -------- | :----: | :------: | -------------------------------------- |
