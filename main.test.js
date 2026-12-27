@@ -1,29 +1,71 @@
 "use strict";
 
-/**
- * This is a dummy TypeScript test file using chai and mocha
- *
- * It's automatically excluded from npm and its build output is excluded from both git and npm.
- * It is advised to test all your modules with accompanying *.test.js-files
- */
+const assert = require("node:assert/strict");
+const { EventEmitter } = require("node:events");
+const { mock } = require("node:test");
+const { describe, it } = require("mocha");
+const proxyquire = require("proxyquire");
 
-// tslint:disable:no-unused-expression
-
-const { expect } = require("chai");
-// import { functionToTest } from "./moduleToTest";
-
-describe("module to test => function to test", () => {
-	// initializing logic
-	const expected = 5;
-
-	it(`should return ${expected}`, () => {
-		const result = 5;
-		// assign result a value from functionToTest
-		expect(result).to.equal(expected);
-		// or using the should() syntax
-		result.should.equal(expected);
+function createAdapter(credentials, credentialId = "test-id") {
+	const factory = proxyquire("./main", {
+		"@iobroker/adapter-core": {
+			"@noCallThru": true,
+			Adapter: class extends EventEmitter {
+				config = {
+					smartFriendsCredentialId: credentialId,
+					smartFriendsUsername: "legacy-user",
+					smartFriendsPassword: "legacy-dummy",
+				};
+			},
+			Credentials: credentials,
+		},
 	});
-	// ... more tests => it
-});
+	return factory();
+}
 
-// ... more test suites => describe
+describe("SmartFriends credential resolution", () => {
+	it("prefers the configured managed login over valid legacy settings", async () => {
+		const values = { login: "managed-user", password: "managed-dummy" };
+		const adapter = createAdapter({
+			async getCredentials(instance, id) {
+				assert.equal(instance, adapter);
+				assert.equal(id, "test-id");
+				return { values };
+			},
+			getCredentialForm: () => "login",
+		});
+
+		assert.deepEqual(await adapter.resolveCredentials(), { ...values, managed: true });
+	});
+
+	it("uses legacy settings without querying the store when the ID is empty", async () => {
+		const getCredentials = mock.fn(async () => ({}));
+		const adapter = createAdapter({ getCredentials }, "");
+
+		assert.deepEqual(await adapter.resolveCredentials(), {
+			login: "legacy-user",
+			password: "legacy-dummy",
+			managed: false,
+		});
+		assert.equal(getCredentials.mock.callCount(), 0);
+	});
+
+	it("rejects a failed store lookup instead of falling back to valid legacy settings", async () => {
+		const adapter = createAdapter({
+			async getCredentials() {
+				throw new Error("Store unavailable");
+			},
+		});
+
+		await assert.rejects(adapter.resolveCredentials(), /Cannot read the configured SmartFriends credentials/);
+	});
+
+	it("rejects an incomplete managed login even when the legacy password is set", async () => {
+		const adapter = createAdapter({
+			getCredentials: async () => ({ values: { login: "managed-user", password: "" } }),
+			getCredentialForm: () => "login",
+		});
+
+		await assert.rejects(adapter.resolveCredentials(), /Credential is incomplete/);
+	});
+});
