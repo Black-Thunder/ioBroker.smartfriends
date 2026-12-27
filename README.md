@@ -33,7 +33,8 @@ The adapter establishes a direct connection to the gateway to control and query 
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
-### __WORK IN PROGRESS__
+
+### **WORK IN PROGRESS**
 
 - (Black-Thunder) Process usable entries in partial gateway replies and retry synchronization when the inventory is unusable.
 - (Black-Thunder) Refresh limits, units, enum options and button commands on existing states when device capabilities change.

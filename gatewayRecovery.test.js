@@ -313,7 +313,12 @@ describe("Partial gateway inventories", () => {
 
 	for (const [label, reply] of Object.entries({
 		empty: { newDeviceInfos: [] },
-		partial: { ...discoveryInventory, newDeviceInfos: [drive], newDeviceValues: null, newLanguageTranslation: null },
+		partial: {
+			...discoveryInventory,
+			newDeviceInfos: [drive],
+			newDeviceValues: null,
+			newLanguageTranslation: null,
+		},
 		missing: {
 			newDeviceInfos: [drive],
 			newCompatibilityConfiguration: discoveryInventory.newCompatibilityConfiguration,
@@ -408,7 +413,10 @@ describe("Runtime device discovery", () => {
 		bridge.adapter.setObjectNotExistsAsync = create;
 		await bridge.Connect();
 		bridge.adapter.setStateAsync = write;
-		sockets[0].emit("data", infoFrame + infoFrame + valueFrame + update("newDeviceValue", { deviceID: 2, value: 0 }));
+		sockets[0].emit(
+			"data",
+			infoFrame + infoFrame + valueFrame + update("newDeviceValue", { deviceID: 2, value: 0 }),
+		);
 		await flush();
 		assert.equal(create.firstCall?.args[0], "devices.1");
 		assert.equal(create.secondCall.args[0], "devices.1.2");

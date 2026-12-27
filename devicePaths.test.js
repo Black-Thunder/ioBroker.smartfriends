@@ -90,8 +90,14 @@ describe("Device paths", () => {
 				name: "Sensor",
 				definition: { deviceType: { type: "sensor", model: "text", textOptions } },
 			});
-		await sync([{ name: "old", value: 1 }, { name: "off", value: 0 }]);
-		const options = [{ name: "on", value: true }, { name: "off", value: false }];
+		await sync([
+			{ name: "old", value: 1 },
+			{ name: "off", value: 0 },
+		]);
+		const options = [
+			{ name: "on", value: true },
+			{ name: "off", value: false },
+		];
 		await sync(options);
 		const id = "devices.3.info.genericEnum";
 		const states = { true: "on", false: "off" };

@@ -11,20 +11,20 @@ When unsure about ioBroker APIs or conventions, use the `iobroker-docs` MCP serv
 - Language: JavaScript (CommonJS), type-checked with TypeScript and JSDoc comments.
 - Minimum Node.js version: 22. Keep compatibility with Node.js 22, js-controller >=7.2.2 and Admin >=7.9.0. Follow the existing CommonJS style, tabs and double quotes.
 
-| Path | Purpose |
-| --- | --- |
-| `io-package.json` | ioBroker metadata: name, titles, news, dependencies, default config (`native`), objects created on install |
-| `package.json` | npm metadata, dependencies and scripts |
-| `main.js` | Adapter code, starts in `onReady()` |
-| `lib/adapter-config.d.ts` | Derives `this.config` from `typeof native` in `io-package.json`; do not duplicate fields manually |
-| `admin/jsonConfig.json` | Settings UI (jsonConfig), texts in `admin/i18n/<lang>.json` |
-| `lib/SchellenbergBridge.js` | Gateway session, response dispatch, device discovery and reconnects |
-| `lib/comunication/` | TLS socket, commands, protocol codes and response models (keep the existing spelling) |
-| `lib/helpers/` | Shared IDs and device definition normalization |
-| `lib/devices/` | Device manager, capabilities, enum resolution and ioBroker objects |
-| `docs/en/smartfriends.md`, `docs/de/smartfriends.md` | English and German user guides |
-| `test/` | Package tests and integration tests |
-| `.github/workflows/test-and-release.yml` | CI: checks, tests on all supported Node.js versions and OSes, release to npm |
+| Path                                                 | Purpose                                                                                                    |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `io-package.json`                                    | ioBroker metadata: name, titles, news, dependencies, default config (`native`), objects created on install |
+| `package.json`                                       | npm metadata, dependencies and scripts                                                                     |
+| `main.js`                                            | Adapter code, starts in `onReady()`                                                                        |
+| `lib/adapter-config.d.ts`                            | Derives `this.config` from `typeof native` in `io-package.json`; do not duplicate fields manually          |
+| `admin/jsonConfig.json`                              | Settings UI (jsonConfig), texts in `admin/i18n/<lang>.json`                                                |
+| `lib/SchellenbergBridge.js`                          | Gateway session, response dispatch, device discovery and reconnects                                        |
+| `lib/comunication/`                                  | TLS socket, commands, protocol codes and response models (keep the existing spelling)                      |
+| `lib/helpers/`                                       | Shared IDs and device definition normalization                                                             |
+| `lib/devices/`                                       | Device manager, capabilities, enum resolution and ioBroker objects                                         |
+| `docs/en/smartfriends.md`, `docs/de/smartfriends.md` | English and German user guides                                                                             |
+| `test/`                                              | Package tests and integration tests                                                                        |
+| `.github/workflows/test-and-release.yml`             | CI: checks, tests on all supported Node.js versions and OSes, release to npm                               |
 
 ## Commands
 
