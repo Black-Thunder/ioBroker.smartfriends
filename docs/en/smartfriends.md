@@ -43,6 +43,8 @@ For each supported device (Y), a separate object node is created. On the top lev
 | ---------- | :--: | :---: | --------------------------------------- |
 | connection |  X   |   -   | Indicates the connection to the Gateway |
 
+The adapter sets `connection` to `true` only after device synchronization succeeds. On error 72 it requests the lists once more in the same session. If synchronization still fails, it closes the connection. After three retries 10 seconds apart, it waits 30 minutes before each further attempt. Existing installations require no configuration changes.
+
 ### smartfriends.X.gateway
 
 | ID           | read | write | comment                         |

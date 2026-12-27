@@ -10,8 +10,6 @@ const schellenbergBridge = require("./lib/SchellenbergBridge");
 const commonDefines = require("./lib/helpers/CommonDefines");
 const DeviceManager = require("./lib/devices/DeviceManager");
 
-let SchellenbergBridge = null;
-
 // Default gateway parameters
 const defaultPort = 4900;
 const defaultShcVersion = "3.7.4";
@@ -73,6 +71,9 @@ class Smartfriends extends utils.Adapter {
 		});
 
 		this.credentialUnsubscribe = null;
+		this.bridge = null;
+		this.stopping = false;
+		this.connectionWrite = Promise.resolve();
 
 		this.on("ready", this.onReady.bind(this));
 		this.on("stateChange", this.onStateChange.bind(this));
@@ -161,9 +162,9 @@ class Smartfriends extends utils.Adapter {
 				if (!credential) {
 					this.log.warn(`Credential was deleted. Connection to the gateway will be stopped.`);
 
-					if (SchellenbergBridge) {
-						SchellenbergBridge.handleDisconnect(true);
-						SchellenbergBridge = null;
+					if (this.bridge) {
+						void this.bridge.handleDisconnect(true);
+						this.bridge = null;
 					}
 
 					await this.setAdapterConnectionState(false);
@@ -185,9 +186,9 @@ class Smartfriends extends utils.Adapter {
 
 				this.log.info(`Credential changed. Reconnecting to gateway...`);
 
-				if (SchellenbergBridge) {
-					SchellenbergBridge.handleDisconnect(true);
-					SchellenbergBridge = null;
+				if (this.bridge) {
+					void this.bridge.handleDisconnect(true);
+					this.bridge = null;
 				}
 
 				await this.connectToGateway({
@@ -278,7 +279,7 @@ class Smartfriends extends utils.Adapter {
 				native: {},
 			});
 
-			this.setAdapterConnectionState(false);
+			await this.setAdapterConnectionState(false);
 		} catch (error) {
 			this.log.error(`Failed to initialize objects: ${error.message}`);
 			throw error;
@@ -288,22 +289,30 @@ class Smartfriends extends utils.Adapter {
 	async connectToGateway(credentials) {
 		this.log.info("Connecting to gateway and retrieving data...");
 
-		SchellenbergBridge = new schellenbergBridge.SchellenbergBridge(this, credentials);
+		if (this.stopping) {
+			return;
+		}
+		this.bridge = new schellenbergBridge.SchellenbergBridge(this, credentials);
 
 		if (this.deviceManager != null) {
-			this.deviceManager.setBridge(SchellenbergBridge);
+			this.deviceManager.setBridge(this.bridge);
 		}
 
-		await SchellenbergBridge.Connect();
+		await this.bridge.Connect();
 	}
 
-	async setAdapterConnectionState(isConnected) {
-		await this.setStateChangedAsync(
-			`${commonDefines.AdapterDatapointIDs.Info}.${commonDefines.AdapterStateIDs.Connection}`,
-			isConnected,
-			true,
-		);
-		await this.setForeignState(`system.adapter.${this.namespace}.connected`, isConnected, true);
+	setAdapterConnectionState(isConnected) {
+		// A disconnect must not be overtaken by an earlier asynchronous "connected" write.
+		const write = this.connectionWrite.then(async () => {
+			await this.setStateChangedAsync(
+				`${commonDefines.AdapterDatapointIDs.Info}.${commonDefines.AdapterStateIDs.Connection}`,
+				isConnected,
+				true,
+			);
+			await this.setForeignStateAsync(`system.adapter.${this.namespace}.connected`, isConnected, true);
+		});
+		this.connectionWrite = write.catch(() => {});
+		return write;
 	}
 
 	/**
@@ -319,6 +328,9 @@ class Smartfriends extends utils.Adapter {
 			this.log.debug(`Managed credentials: ${credentials.managed}`);
 
 			await this.connectToGateway(credentials);
+			if (this.stopping) {
+				return;
+			}
 
 			this.subscribeStates("devices.*.control.*");
 
@@ -335,18 +347,14 @@ class Smartfriends extends utils.Adapter {
 	 * @param {() => void} callback
 	 */
 	async onUnload(callback) {
+		this.stopping = true;
 		try {
-			if (this.credentialUnsubscribe) {
-				await this.credentialUnsubscribe();
-				this.credentialUnsubscribe = null;
-			}
-
-			if (SchellenbergBridge) {
-				SchellenbergBridge.handleDisconnect(true);
-				SchellenbergBridge = null;
-			}
-
-			await this.setAdapterConnectionState(false);
+			const disconnected = this.bridge
+				? this.bridge.handleDisconnect(true)
+				: this.setAdapterConnectionState(false);
+			this.bridge = null;
+			await Promise.all([disconnected, this.credentialUnsubscribe?.()]);
+			this.credentialUnsubscribe = null;
 
 			this.log.info("onUnload(): Cleaned everything up...");
 		} catch (error) {
