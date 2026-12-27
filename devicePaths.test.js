@@ -15,7 +15,21 @@ describe("Device paths", () => {
 			config: {},
 			FORBIDDEN_CHARS: /\s/g,
 			log: { debug: sinon.spy(), info: sinon.spy(), warn: sinon.spy(), error: sinon.spy() },
-			setObjectNotExistsAsync: async (id, obj) => objects.set(id, obj),
+			setObjectNotExistsAsync: async (id, obj) => {
+				if (!objects.has(id)) {
+					objects.set(id, structuredClone(obj));
+				}
+			},
+			extendObjectAsync: sinon.spy(async (id, patch) => {
+				const obj = objects.get(id);
+				const states = patch.common?.states;
+				const previous = obj.common.states;
+				Object.assign(obj.common, patch.common);
+				if (states) {
+					obj.common.states = { ...previous, ...states };
+				}
+				Object.assign(obj.native, patch.native);
+			}),
 			getObjectAsync: async id => objects.get(id.replace("smartfriends.0.", "")),
 			setStateAsync: write,
 			setStateChangedAsync: write,
@@ -33,6 +47,63 @@ describe("Device paths", () => {
 		commands.setBridge({ sendAndReceiveCommand: send });
 		return { bridge, commands, objects, send, write };
 	}
+
+	it("refreshes only changed capability fields and uses the new button command", async () => {
+		const { bridge, commands, objects, write, send } = setup();
+		const info = { deviceID: 2, masterDeviceID: 1, deviceName: "Drive", deviceDesignation: "Drive" };
+		const sync = () =>
+			bridge.processAllNewDeviceInfos({ newDeviceInfos: { values: [info] } }, new AbortController().signal);
+		await sync();
+		const level = "devices.1.2.control.position";
+		const button = "devices.1.2.control.stop";
+		const obj = objects.get(level);
+		const custom = { "history.0": { enabled: true } };
+		Object.assign(obj.common, { name: "My blind", custom, role: "level", unit: "old", write: false });
+		objects.get(button).native.extra = 42;
+		Object.assign(bridge.deviceDefinitions[0].deviceType, {
+			min: 2,
+			max: 98,
+			step: 2,
+			switchingValues: [{ name: "stop", value: 7 }],
+		});
+		await sync();
+		const extend = commands.adapter.extendObjectAsync;
+		assert.deepEqual(extend.args, [
+			[button, { native: { commandValue: 7 } }],
+			[level, { common: { role: "level.blind", unit: "%", write: true, min: 2, max: 98, step: 2 } }],
+		]);
+		assert.equal(obj.common.name, "My blind");
+		assert.deepEqual(obj.common.custom, custom);
+		assert.equal(objects.get(button).native.extra, 42);
+		await sync();
+		sinon.assert.calledTwice(extend);
+		sinon.assert.notCalled(write);
+		await commands.handleStateChange(`smartfriends.0.${button}`, { val: true, ack: false });
+		sinon.assert.calledOnceWithExactly(send, sinon.match({ deviceID: "2", value: 7 }));
+	});
+
+	it("clears obsolete enum keys before replacement and ignores option order", async () => {
+		const { bridge, commands, objects, write } = setup();
+		const sync = textOptions =>
+			bridge.deviceManager.createDevice({
+				id: 3,
+				name: "Sensor",
+				definition: { deviceType: { type: "sensor", model: "text", textOptions } },
+			});
+		await sync([{ name: "old", value: 1 }, { name: "off", value: 0 }]);
+		const options = [{ name: "on", value: true }, { name: "off", value: false }];
+		await sync(options);
+		const id = "devices.3.info.genericEnum";
+		const states = { true: "on", false: "off" };
+		assert.deepEqual(commands.adapter.extendObjectAsync.args, [
+			[id, { common: { states: null } }],
+			[id, { common: { type: "boolean", states } }],
+		]);
+		assert.deepEqual(objects.get(id).common.states, states);
+		await sync(options.reverse());
+		sinon.assert.calledTwice(commands.adapter.extendObjectAsync);
+		sinon.assert.notCalled(write);
+	});
 
 	for (const [masterDeviceID, prefix] of [
 		[undefined, "devices.2.2"],

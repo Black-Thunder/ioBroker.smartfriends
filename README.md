@@ -35,6 +35,7 @@ The adapter establishes a direct connection to the gateway to control and query 
 -->
 ### __WORK IN PROGRESS__
 
+- (Black-Thunder) Refresh limits, units, enum options and button commands on existing states when device capabilities change.
 - (Black-Thunder) Add supported devices announced by the gateway without restarting the adapter.
 - (Black-Thunder) Keep device updates on the original state paths and route standalone controls to the correct device.
 - (Black-Thunder) Reconnect after a gateway command timeout and fail outstanding commands so late replies cannot confirm another command.

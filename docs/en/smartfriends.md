@@ -39,6 +39,8 @@ For each supported device (Y), a separate object node is created. On the top lev
 
 When the gateway announces a new device, the adapter adds it automatically if a supported definition was loaded at connection time. No restart or configuration change is needed. Repeated announcements do not rename, move or remove existing devices.
 
+When the adapter connects or reconnects, it updates existing states to match the gateway's current limits, units, options and button commands. This metadata update preserves state IDs, values, custom names and history settings.
+
 ### smartfriends.X.info
 
 | id         | read | write | comment                                 |

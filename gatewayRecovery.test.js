@@ -27,6 +27,7 @@ function gateway(replies, loginError = 0, inventoryUpdates = "") {
 	const adapter = {
 		config: {},
 		log: { debug: log, info: log, warn: log, error: log },
+		getObjectAsync: async () => null,
 		setAdapterConnectionState: async state => states.push(state),
 		setStateAsync: async () => {},
 		setTimeout(callback, delay) {
