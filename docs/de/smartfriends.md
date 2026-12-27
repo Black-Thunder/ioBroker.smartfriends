@@ -49,6 +49,8 @@ Bei jedem Verbindungsaufbau gleicht der Adapter Grenzwerte, Einheiten, Auswahlm�
 
 Der Adapter setzt `connection` erst nach erfolgreicher Gerätesynchronisierung auf `true`. Bei Fehler 72 fordert er die Listen einmal in derselben Sitzung erneut an. Schlägt die Synchronisierung weiterhin fehl, schließt er die Verbindung. Nach drei Wiederholungsversuchen im Abstand von jeweils 10 Sekunden wartet er vor jedem weiteren Versuch 30 Minuten. Bestehende Installationen benötigen keine Konfigurationsänderung.
 
+Der Adapter verarbeitet gültige Geräte auch dann, wenn Anfangswerte oder Übersetzungen fehlen. Eine ausdrücklich leere Geräteliste ist gültig. Beim Wiederverbinden kann der Adapter auch ohne Geräteliste Werte für bekannte Geräte übernehmen. Enthält die Antwort weder eine ausdrücklich leere Geräteliste noch nutzbare Gerätedaten, versucht er es erneut. Fehlende Einträge führen nicht zum Löschen bestehender Objekte.
+
 ### smartfriends.X.gateway
 
 | ID           | lesbar | änderbar | Bemerkung                            |
