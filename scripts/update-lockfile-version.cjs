@@ -12,8 +12,12 @@ if (!packageJson.version) {
 	throw new Error("Missing version in package.json");
 }
 
-if (lockfile.lockfileVersion !== 3 || !lockfile.packages?.[""]) {
-	throw new Error("Unsupported package-lock.json structure");
+if (![2, 3].includes(lockfile.lockfileVersion)) {
+	throw new Error(`Unsupported lockfile version: ${lockfile.lockfileVersion}`);
+}
+
+if (!lockfile.packages?.[""]) {
+	throw new Error("Missing root package in package-lock.json");
 }
 
 const previousVersion = lockfile.version;
