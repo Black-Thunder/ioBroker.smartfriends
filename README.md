@@ -34,6 +34,10 @@ The adapter establishes a direct connection to the gateway to control and query 
 	### __WORK IN PROGRESS__
 -->
 
+### __WORK IN PROGRESS__
+
+- Use the default gateway port (4300) when omitted, preserve configured ports and reject fractional ports as in Admin.
+
 ### 2.2.0-alpha.1 (2026-12-27)
 
 - (Black-Thunder) Process usable entries in partial gateway replies and retry synchronization when the inventory is unusable.
