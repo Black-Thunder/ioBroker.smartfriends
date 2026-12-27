@@ -30,7 +30,11 @@ Diese Einstellungen müssen in der Regel nicht geändert werden, solange man ein
 ![Ermitteln der Gateway-Parameter - Schritt 1](img/find_gateway_parameters_1.png)
 ![Ermitteln der Gateway-Parameter - Schritt ](img/find_gateway_parameters_2.png)
 
-Zusätzlich kann hier das Ignorieren von SSL-Fehlern aktiviert werden. Dies sollte nur im Ausnahmefall, z.B. bei Zertifikatsfehlern, verwendet werden.
+Standardmäßig prüft der Adapter vor der Anmeldung die Zertifikatskette anhand der mitgelieferten Stammzertifizierungsstelle und die Identität des Gateways. Die Einstellungen erlauben nur IPv4-Adressen. Das Serverzertifikat muss die konfigurierte Adresse als IP-Eintrag im Feld „Subject Alternative Name“ (SAN) enthalten. Ein DNS-Name allein reicht nicht aus.
+
+Nach einem Update kann eine bisher funktionierende Verbindung mit `ERR_TLS_CERT_ALTNAME_INVALID` scheitern. Prüfe, ob die eingetragene Adresse stimmt und im Gateway-Zertifikat enthalten ist. Frage bei Bedarf den Hersteller nach einem passenden Zertifikat oder Firmware-Update. Der Adapter wechselt nie automatisch zu einer unsicheren Verbindung.
+
+**SSL-Fehler ignorieren** ist standardmäßig deaktiviert. Bestehende Einstellungen bleiben erhalten. Mit dieser Ausnahme lässt der Adapter Verbindungen auch dann zu, wenn die Prüfung der Zertifikatskette oder der Identität fehlschlägt. Er protokolliert eine Warnung, weil sich ein Angreifer als Gateway ausgeben könnte.
 
 ## Objekte
 

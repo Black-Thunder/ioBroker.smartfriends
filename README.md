@@ -18,6 +18,8 @@ This adapter enables a direct **local integration** of the **SmartFriends Box** 
 
 The adapter establishes a direct connection to the gateway to control and query devices locally.
 
+By default, the adapter verifies the gateway certificate chain against the bundled CA and checks the configured IPv4 address against the server certificate. After an update, existing connections will fail before login if the address is missing from the certificate's IP subject alternative names. Check the gateway address and certificate. There is no automatic fallback. The advanced **Ignore SSL errors** option disables enforcement of both checks and leaves the gateway unauthenticated.
+
 ## Documentation:
 
 - [English description](https://github.com/Black-Thunder/ioBroker.smartfriends/tree/master/docs/en/smartfriends.md)
@@ -33,6 +35,10 @@ The adapter establishes a direct connection to the gateway to control and query 
 	Placeholder for the next version (at the beginning of the line):
 	### __WORK IN PROGRESS__
 -->
+
+### __WORK IN PROGRESS__
+
+- (Black-Thunder) Verify the gateway TLS identity by default and report address mismatches before login.
 
 ### 2.2.0-alpha.1 (2026-12-27)
 
