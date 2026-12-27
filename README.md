@@ -36,6 +36,8 @@ The adapter establishes a direct connection to the gateway to control and query 
 
 ### __WORK IN PROGRESS__
 
+- (Black-Thunder) Acknowledge numeric controls only with values reported by the gateway.
+- (Black-Thunder) Trigger buttons only on `true` and reset only buttons after sending.
 - (Black-Thunder) Removed authentication data and raw gateway messages from debug logs
 
 ### 2.1.0 (2026-08-26)
