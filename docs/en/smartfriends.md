@@ -64,6 +64,8 @@ These states depend on the device type.
 
 #### Control states (boolean)
 
+Only `true` triggers a command. The adapter then resets the button to `false`.
+
 | ID     | readable | writable | Note                    |
 | ------ | :------: | :------: | ----------------------- |
 | on     |    -     |    X     | Turn device on          |
@@ -74,6 +76,8 @@ These states depend on the device type.
 | toggle |    -     |    X     | Invert the device state |
 
 #### Control states (number)
+
+Position, brightness and target temperature remain unacknowledged (`ack: false`) until the gateway reports a value. The adapter acknowledges that value even if it differs from the request. Existing state IDs are unchanged.
 
 | ID       | readable | writable | Note                                |
 | -------- | :------: | :------: | ----------------------------------- |

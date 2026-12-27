@@ -34,6 +34,11 @@ The adapter establishes a direct connection to the gateway to control and query 
 	### __WORK IN PROGRESS__
 -->
 
+### __WORK IN PROGRESS__
+
+- (Black-Thunder) Acknowledge numeric controls only with values reported by the gateway.
+- (Black-Thunder) Trigger buttons only on `true` and reset only buttons after sending.
+
 ### 2.1.0 (2026-08-26)
 
 - (Black-Thunder) Adapter requires js-controller >=7.2.2 and admin >=7.9.0 now
