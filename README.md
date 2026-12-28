@@ -39,6 +39,7 @@ By default, the adapter verifies the gateway certificate chain against the bundl
 ### __WORK IN PROGRESS__
 
 - (Black-Thunder) Verify the gateway TLS identity by default and report address mismatches before login.
+- (Black-Thunder) Use the default gateway port (4300) when omitted, preserve configured ports and reject fractional ports as in Admin.
 
 ### 2.2.0-alpha.1 (2026-12-27)
 

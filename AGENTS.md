@@ -141,7 +141,7 @@ npx @iobroker/repochecker https://github.com/Black-Thunder/ioBroker.smartfriends
 
 ### Tests
 
-- Run unit tests with `npm run test:js` and package checks with `npm run test:package`. Add Mocha `*.test.js` files next to the code. The placeholder in `main.test.js` does not test adapter behavior.
+- Run unit tests with `npm run test:js` and package checks with `npm run test:package`. Add Mocha `*.test.js` files next to the code. `main.test.js` tests credential resolution with a mocked credential store.
 - For device changes, use sanitized gateway fixtures to test discovery, value updates and command mapping. For connection changes, test rejected login, transient failure and unload with pending retries.
 - `test/integration.js` uses `@iobroker/testing` to start the adapter in a real js-controller; add checks for new features there when it is practical.
 - Tests never call real cloud services with real credentials: mock the socket and credential store. Do not operate physical devices in automated tests.

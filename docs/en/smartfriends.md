@@ -23,6 +23,8 @@ If any states are missing or incorrect, please open an issue with the relevant d
 
 Here, you can configure the specific adapter instance. The login credentials (username and password) and the IP address of the SmartFriend gateway are required for proper functionality.
 
+If the gateway port is missing, the adapter uses the default port (4300). Existing settings such as 4900 are preserved. The port must be an integer from 1 to 65535.
+
 ### Advanced options
 
 These settings usually do not need to be changed as long as a SmartFriendsBox is used. If using another compatible gateway, the parameters must be adjusted accordingly. Open the SmartFriends app and follow these steps:

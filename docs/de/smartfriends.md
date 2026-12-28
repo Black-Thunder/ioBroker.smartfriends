@@ -23,6 +23,8 @@ Falls Datenpunkte fehlen oder fehlerhaft sind, bitte ein Issue mit dem relevante
 
 An dieser Stelle kann die jeweilige Adapter-Instanz konfiguriert werden. Zwingend nötig für die Funktionalität sind die Zugangsdaten (Benutzername und Passwort) und die IP-Adresse des SmartFriend-Gateways.
 
+Fehlt der Gateway-Port, verwendet der Adapter den Standardport 4300. Bereits eingestellte Ports wie 4900 bleiben erhalten. Der Port muss eine ganze Zahl zwischen 1 und 65535 sein.
+
 ### Erweiterte Optionen
 
 Diese Einstellungen müssen in der Regel nicht geändert werden, solange man eine SmartFriendsBox einsetzt. Bei Verwendung eines anderen kompatiblen Gateways müssen die Parameter entsprechend angepasst werden. Dazu die SmartFriends-App öffnen und folgende Schritte ausführen:
