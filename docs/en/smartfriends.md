@@ -34,7 +34,11 @@ These settings usually do not need to be changed as long as a SmartFriendsBox is
 ![Finding gateway parameters - Step 1](img/find_gateway_parameters_1.png)
 ![Finding gateway parameters - Step 2](img/find_gateway_parameters_2.png)
 
-Additionally, ignoring SSL errors can be enabled here. This should only be used in exceptional cases, e.g., for certificate errors.
+The adapter still connects to the configured IPv4 address. Before login it verifies the certificate chain against the bundled root CA by default. If the server certificate has a Subject Alternative Name (SAN) extension, it must list that address as an IP entry. Only when the extension is absent does the adapter check for the exact common name (CN) `homeserver` instead. Boxes with this certificate profile require no configuration changes. This shared name does not distinguish individual boxes.
+
+If you see `ERR_TLS_CERT_ALTNAME_INVALID`, check the configured address and gateway certificate. A conflicting SAN is rejected even if the CN matches. The adapter never disables verification automatically.
+
+**Ignore SSL errors** is off by default. Existing settings are preserved. Enabling this exception allows connections even if the chain or identity check fails. The adapter logs a warning because an attacker could impersonate the gateway.
 
 ## Objects
 
