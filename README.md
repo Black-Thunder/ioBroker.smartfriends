@@ -38,6 +38,7 @@ The adapter verifies the gateway certificate chain against the bundled CA before
 
 ### __WORK IN PROGRESS__
 
+- (Black-Thunder) Show validated technical identifiers, option mappings and skip reasons even for unfamiliar devices in debug logs.
 - (Black-Thunder) Count all distinct masters, explain gateway response codes and reduce repeated discovery and keepalive logs.
 - (Black-Thunder) Add device discovery and mapping diagnostics with debug traces for known buttons and their numeric command codes, excluding device names and live state values.
 - (Black-Thunder) Verify the gateway TLS identity before login while supporting existing boxes with a CN-only `homeserver` certificate.

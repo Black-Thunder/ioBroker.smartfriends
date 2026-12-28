@@ -183,6 +183,110 @@ describe("Device diagnostics", () => {
 		assert.match(logs.join("\n"), /unknown device 77/);
 	});
 
+	it("explains unfamiliar gateway definitions, discarded options and missing mappings", async () => {
+		const { bridge, logs } = setup();
+		const parse = require("./lib/comunication/comModel/responseBody/AllNewDeviceInfos").default;
+		const definitions = [
+			{
+				deviceDesignation: "${SchellenbergAwningEngine}",
+				deviceTypServer: "listboxActuatorRollingShutter",
+				deviceType: {
+					type: "actuator",
+					model: "listbox",
+					kind: "rollingShutter",
+					representation: "rollingShutterSpecPos",
+					switchingValues: [
+						{ name: "${Up}", value: 1 },
+						{ name: "<>", value: 0 },
+					],
+				},
+			},
+			{
+				deviceDesignation: "${ZigbeeCCT}",
+				unit: "lx",
+				deviceType: {
+					type: "actuator",
+					kind: "colortemp",
+					model: "colortemp",
+					min: 5,
+					max: 99,
+					precision: 2,
+					textOptions: ["HiddenText"],
+					valueOptions: [{ value: "HiddenValue" }],
+				},
+			},
+			{
+				deviceDesignation: "${ServerStatus}",
+				deviceType: {
+					type: "sensor",
+					kind: "default",
+					model: "text",
+					textOptions: [
+						{ name: "${ServerRebooted}", value: 1 },
+						{ name: "${event.state.open}", value: false },
+						{ name: "Bedroom", value: "HiddenCode" },
+					],
+				},
+			},
+		];
+		const parsed = parse.fromObject({
+			newCompatibilityConfiguration: { compatibleRadioStandards: [{ compatibleDevices: definitions }] },
+			newDeviceInfos: [...definitions, { deviceDesignation: "ZwaveGeneral" }].map((d, i) => ({
+				deviceID: i + 1,
+				deviceName: "Bedroom",
+				deviceDesignation: d.deviceDesignation,
+				deviceTypClient: "${Awning}",
+				deviceTypServer: "sensorText",
+				firstLevel: true,
+				radioStandard: "Zwave",
+				value: "HiddenValue",
+			})),
+		});
+		bridge.prepareInventory(parsed);
+		await bridge.processAllNewDeviceInfos(parsed, new AbortController().signal);
+		const output = logs.join("\n");
+		for (const part of [
+			"designation=SchellenbergAwningEngine",
+			"client=Awning",
+			"server=listboxActuatorRollingShutter",
+			"model=listbox, kind=rollingShutter",
+			"representation=rollingShutterSpecPos",
+			"switchingValues=[Up:1, toggle:0]",
+			"kind=colortemp",
+			"precision=2",
+			"unit=lx",
+			"filteredTextOptions=1",
+			"valueOptions=1",
+			"textOptions=[ServerRebooted:1, event.state.open:false",
+			"designation=ZwaveGeneral",
+			"server=sensorText",
+			"radio=Zwave",
+			"firstLevel=true",
+			"no definition found",
+		])
+			assert.ok(output.includes(part), part);
+		assert.doesNotMatch(output, /Bedroom|Hidden|=\[\]|textOptions=0|switchingValues=0/);
+	});
+
+	it("diagnoses malformed entries without printing untrusted labels or values", () => {
+		const { bridge, logs } = setup();
+		bridge.logInvalidDeviceInfos([
+			null,
+			{
+				deviceID: 8,
+				deviceName: "",
+				deviceDesignation: "${ZigbeeGeneral}",
+				deviceTypClient: "192.168.10.1",
+				radioStandard: "${SystemZigbee}",
+				deviceTypServer: "bad\nline",
+				definition: { deviceType: { kind: "ABCDEF123456789", model: "secretKey", type: "a".repeat(90) } },
+			},
+		]);
+		assert.match(logs.join(" "), /Device 8: skipped - missing device name/);
+		assert.match(logs.join(" "), /designation=ZigbeeGeneral.*radio=SystemZigbee/);
+		assert.doesNotMatch(logs.join(" "), /192|bad|line|ABCDEF|secretKey|a{50}/);
+	});
+
 	it("traces known button paths and numeric command codes through dispatch", async () => {
 		const { bridge, logs } = setup(true, 1);
 		const id = "smartfriends.0.devices.12.12.control.up";
