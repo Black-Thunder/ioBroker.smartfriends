@@ -69,3 +69,19 @@ describe("SmartFriends credential resolution", () => {
 		await assert.rejects(adapter.resolveCredentials(), /Credential is incomplete/);
 	});
 });
+
+it("omits control paths, values and external startup errors even at silly level", async () => {
+	const adapter = createAdapter({});
+	const logs = [];
+	const log = message => logs.push(message);
+	adapter.log = { silly: log, error: log, debug: log };
+	await adapter.onStateChange("private-path", { val: "private-value", ack: false });
+	await adapter.onStateChange("private-path", null);
+	adapter.initObjects = async () => {
+		throw new Error("private-error");
+	};
+	await adapter.onReady();
+	assert.match(logs.join("\n"), /ack=false/);
+	assert.match(logs.join("\n"), /startup failed/);
+	assert.doesNotMatch(logs.join("\n"), /private-/);
+});

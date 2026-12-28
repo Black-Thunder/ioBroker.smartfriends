@@ -16,6 +16,8 @@ const defaultShcVersion = "3.7.4";
 const defaultShcApiVersion = "3.4";
 const defaultCSymbol = "D19033i";
 
+class ConfigurationError extends Error {}
+
 class ConfigValidator {
 	static validate(config) {
 		if (config.smartFriendsPort === undefined) {
@@ -53,7 +55,7 @@ class ConfigValidator {
 			.map(([key]) => `Invalid ${key}`);
 
 		if (errors.length) {
-			throw new Error(errors.join(", "));
+			throw new ConfigurationError(errors.join(", "));
 		}
 
 		// Set defaults
@@ -106,24 +108,26 @@ class Smartfriends extends utils.Adapter {
 
 		if (typeof credentialId === "string" && credentialId) {
 			if (!utils.Credentials?.getCredentials) {
-				throw new Error(
+				throw new ConfigurationError(
 					"The credentials manager is not available. Please update js-controller to 7.2.2 or higher.",
 				);
 			}
 
 			const credential = await utils.Credentials.getCredentials(this, credentialId).catch(() => {
-				throw new Error("Cannot read the configured SmartFriends credentials. Check the credentials manager.");
+				throw new ConfigurationError(
+					"Cannot read the configured SmartFriends credentials. Check the credentials manager.",
+				);
 			});
 
 			if (utils.Credentials.getCredentialForm(credential.values) !== "login") {
-				throw new Error(`Credential must contain login and password.`);
+				throw new ConfigurationError(`Credential must contain login and password.`);
 			}
 
 			const login = credential.values.login;
 			const password = credential.values.password;
 
 			if (typeof login !== "string" || !login.trim() || typeof password !== "string" || !password) {
-				throw new Error(`Credential is incomplete.`);
+				throw new ConfigurationError(`Credential is incomplete.`);
 			}
 
 			return {
@@ -137,11 +141,11 @@ class Smartfriends extends utils.Adapter {
 		const password = this.config.smartFriendsPassword;
 
 		if (typeof login !== "string" || !login.trim()) {
-			throw new Error("SmartFriends username empty! Check settings.");
+			throw new ConfigurationError("SmartFriends username empty! Check settings.");
 		}
 
 		if (typeof password !== "string" || !password) {
-			throw new Error("SmartFriends password empty! Check settings.");
+			throw new ConfigurationError("SmartFriends password empty! Check settings.");
 		}
 
 		return {
@@ -278,7 +282,7 @@ class Smartfriends extends utils.Adapter {
 
 			await this.setAdapterConnectionState(false);
 		} catch (error) {
-			this.log.error(`Failed to initialize objects: ${error.message}`);
+			this.log.error("Failed to initialize objects. Check ioBroker object access.");
 			throw error;
 		}
 	}
@@ -342,7 +346,11 @@ class Smartfriends extends utils.Adapter {
 				await this.subscribeToCredentialChanges();
 			}
 		} catch (error) {
-			this.log.error(error instanceof Error ? error.message : String(error));
+			this.log.error(
+				error instanceof ConfigurationError
+					? error.message
+					: "Adapter startup failed. Check ioBroker and gateway connectivity.",
+			);
 		}
 	}
 
@@ -358,8 +366,8 @@ class Smartfriends extends utils.Adapter {
 			this.credentialUnsubscribe = null;
 
 			this.log.info("onUnload(): Cleaned everything up...");
-		} catch (error) {
-			this.log.error(`Error during cleanup: ${error instanceof Error ? error.message : String(error)}`);
+		} catch {
+			this.log.error("Adapter cleanup failed. Check gateway and credential store connectivity.");
 		} finally {
 			callback();
 		}
@@ -372,12 +380,12 @@ class Smartfriends extends utils.Adapter {
 	 */
 	async onStateChange(id, state) {
 		if (state) {
-			this.log.silly(`state ${id} changed: ${state.val} (ack = ${state.ack})`);
+			this.log.silly(`Control state changed (ack=${state.ack === true}).`);
 			if (this.deviceManager != null) {
 				await this.deviceManager.handleStateChange(id, state);
 			}
 		} else {
-			this.log.silly(`state ${id} deleted`);
+			this.log.silly("Control state deleted.");
 		}
 	}
 }

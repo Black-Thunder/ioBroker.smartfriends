@@ -36,6 +36,7 @@ The adapter establishes a direct connection to the gateway to control and query 
 
 ### __WORK IN PROGRESS__
 
+- Add device discovery and mapping diagnostics without logging device names, state values or command payloads.
 - Use the default gateway port (4300) when omitted, preserve configured ports and reject fractional ports as in Admin.
 
 ### 2.2.0-alpha.1 (2026-12-27)
