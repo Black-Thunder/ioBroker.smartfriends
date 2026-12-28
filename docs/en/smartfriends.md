@@ -13,7 +13,7 @@ To use this adapter correctly, the following preparations must be made:
 The adapter automatically creates the appropriate states based on the data reported by the gateway.
 In principle, all device types should be supported.
 
-Temporarily set the instance log level to `debug`, restart the instance and reproduce the problem. Look for the local device ID and `Device discovery`. The log shows technical capabilities, state mappings and reasons for skipped devices. Unrecognized identifiers appear as `unknown`. Restore the previous log level afterwards.
+Temporarily set the instance log level to `debug`, restart the instance and reproduce the problem. Look for the local device ID and `Device discovery`. The log shows technical capabilities, state mappings and reasons for skipped devices. The summary includes masters of skipped devices. Unrecognized identifiers appear as `unknown`, absent kinds as `kind=missing`. Periodic keepalives are visible only at `silly` level. For known buttons such as `up`, `down` and `stop`, debug logs include the state path and numeric command code. Review the actions this reveals before sharing. Restore the previous log level afterwards.
 
 If any states are missing or incorrect, please open an issue with the relevant debug log excerpt. Remove personal data and credentials before sharing.
 

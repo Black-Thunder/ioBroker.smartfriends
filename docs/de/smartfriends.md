@@ -13,7 +13,7 @@ Um diesen Adapter korrekt verwenden zu können, müssen folgende Vorbereitungen 
 Der Adapter legt basierend auf den Daten vom Gateway automatisch die passenden States an.
 Grundsätzlich sollten daher alle Gerätetypen unterstützt werden.
 
-Stelle die Protokollstufe der Instanz vorübergehend auf `debug`, starte die Instanz neu und reproduziere den Fehler. Suche nach der lokalen Geräte-ID und `Device discovery`. Das Log zeigt technische Merkmale, Datenpunktzuordnungen und Gründe für übersprungene Geräte. Unbekannte Kennungen werden als `unknown` angezeigt. Stelle danach die vorherige Protokollstufe wieder her.
+Stelle die Protokollstufe der Instanz vorübergehend auf `debug`, starte die Instanz neu und reproduziere den Fehler. Suche nach der lokalen Geräte-ID und `Device discovery`. Das Log zeigt technische Merkmale, Datenpunktzuordnungen und Gründe für übersprungene Geräte. Die Zusammenfassung zählt auch Master übersprungener Geräte. Nicht freigegebene Kennungen erscheinen als `unknown`, fehlende Gerätetypen als `kind=missing`. Regelmäßige Keepalives sind nur auf `silly` sichtbar. Bei bekannten Tasten wie `up`, `down` und `stop` enthält das Debug-Log den Datenpunktpfad und den numerischen Befehlscode. Prüfe vor dem Teilen, welche Schaltaktionen dadurch sichtbar sind. Stelle danach die vorherige Protokollstufe wieder her.
 
 Falls Datenpunkte fehlen oder fehlerhaft sind, bitte ein Issue mit dem relevanten Auszug aus dem Debug-Log erstellen. Vor dem Teilen persönliche Daten und Zugangsdaten entfernen.
 

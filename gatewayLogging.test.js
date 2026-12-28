@@ -9,8 +9,9 @@ const commands = require("./lib/comunication/CommandFactory").default;
 describe("SmartSocket", () => {
 	it("keeps authentication and session data on the wire and out of debug logs", async () => {
 		const logs = [];
+		const silly = [];
 		const adapter = {
-			log: { debug: message => logs.push(message) },
+			log: { debug: message => logs.push(message), silly: message => silly.push(message) },
 			setTimeout: () => {},
 			clearTimeout: () => {},
 		};
@@ -46,7 +47,9 @@ describe("SmartSocket", () => {
 		assert.equal(frames[1].digest, "private-digest");
 		assert.equal(frames[2].sessionID, "private-session");
 		assert.deepEqual(received, [response, '{"part":1}']);
-		assert.doesNotMatch(logs.join("\n"), /private-/);
+		await socket.sendJSONCommand(commands.createKeepAliveCmd()).promise;
+		assert.doesNotMatch(logs.join("\n"), /private-|keepalive/);
+		assert.deepEqual(silly, ["Sending command with method: keepalive"]);
 	});
 });
 
@@ -74,12 +77,18 @@ it("does not echo login failures or invalid JSON received from the gateway", asy
 	await bridge.Connect();
 	bridge.handleMessage('{"responseCode":-1,"responseMessage":"private-message"}');
 	bridge.handleMessage("private-invalid-json");
+	bridge.handleMessage('{"responseCode":1}');
+	assert.match(logs.join(" "), /Gateway response code: 1 \(SUCCESS\)/);
 	assert.match(logs.join(" "), /rejected/);
 	assert.doesNotMatch(logs.join(" "), /private-/);
 });
 
 describe("Device diagnostics", () => {
-	function setup(button = false) {
+	/**
+	 * @param {boolean} [button] Provide a button object.
+	 * @param {string | number} [commandValue] Gateway command code.
+	 */
+	function setup(button = false, commandValue = "private-command") {
 		const { SchellenbergBridge } = require("./lib/SchellenbergBridge");
 		const logs = [];
 		const log = message => logs.push(message);
@@ -89,9 +98,7 @@ describe("Device diagnostics", () => {
 			FORBIDDEN_CHARS: /\s/g,
 			log: { debug: log, info: log, warn: log, error: log },
 			getObjectAsync: async () =>
-				button
-					? { common: { role: "button", type: "boolean" }, native: { commandValue: "private-command" } }
-					: undefined,
+				button ? { common: { role: "button", type: "boolean" }, native: { commandValue } } : undefined,
 			setObjectNotExistsAsync: async () => {},
 			setStateAsync: async () => {},
 			setStateChangedAsync: async () => {},
@@ -131,7 +138,7 @@ describe("Device diagnostics", () => {
 		];
 		const values = ["drive", "other", "missing", "enum"].map((key, index) => ({
 			deviceID: index === 1 ? "private-id" : index + 10,
-			masterDeviceID: 5,
+			masterDeviceID: index === 2 ? 7 : 5,
 			deviceName: "private-name",
 			deviceDesignation: "private-" + key,
 		}));
@@ -145,10 +152,60 @@ describe("Device diagnostics", () => {
 		assert.match(output, /control.position.*role=level.*min=0.*max=100/);
 		assert.match(output, /no definition/);
 		assert.match(output, /no supported capability/);
-		assert.match(output, /4 devices, 1 masters, 2 supported, 2 skipped/);
+		assert.match(output, /4 devices, 2 distinct masters, 2 supported devices, 2 skipped/);
 		assert.match(output, /expected number, received string/);
 		assert.match(output, /outside configured range/);
-		assert.match(output, /unknown enum value/);
+		assert.match(output, /unknown enum value.*type=number.*options=1/);
+	});
+
+	it("distinguishes skipped devices from unknown updates and reports technical kinds at debug level", async () => {
+		const { bridge, logs } = setup();
+		const warnings = [];
+		bridge.adapter.log.warn = message => warnings.push(message);
+		const info = { deviceID: 77, deviceName: "private-name", deviceDesignation: "private-id" };
+		bridge.deviceDefinitions = [
+			{
+				deviceDesignation: info.deviceDesignation,
+				kind: "windowHandle",
+				deviceType: { type: "sensor", model: "text" },
+			},
+		];
+		const signal = new AbortController().signal;
+		await bridge.processAllNewDeviceInfos({ newDeviceInfos: { values: [info] } }, signal);
+		await bridge.handleDeviceValue({ deviceID: 77, value: 0 });
+		await bridge.handleDeviceValue({ deviceID: 78, value: 0 });
+		assert.deepEqual(warnings, []);
+		assert.match(logs.join("\n"), /kind=windowHandle/);
+		assert.doesNotMatch(logs.join("\n"), /unknown device 77|private-/);
+		assert.match(logs.join("\n"), /unknown device 78/);
+		await bridge.processAllNewDeviceInfos({ newDeviceInfos: { values: [] } }, signal);
+		await bridge.handleDeviceValue({ deviceID: 77, value: 0 });
+		assert.match(logs.join("\n"), /unknown device 77/);
+	});
+
+	it("traces known button paths and numeric command codes through dispatch", async () => {
+		const { bridge, logs } = setup(true, 1);
+		const id = "smartfriends.0.devices.12.12.control.up";
+		bridge.deviceManager.setBridge({ sendAndReceiveCommand: async () => logs.push("sent") });
+		await bridge.deviceManager.handleStateChange(id, { val: true, ack: false });
+		assert.deepEqual(logs, [
+			`Control triggered: device=12, command=1 (state=${id})`,
+			"Sending value '1' to device 12...",
+			"sent",
+		]);
+	});
+
+	it("does not trace free-form names, nonnumeric IDs or text commands for known buttons", async () => {
+		for (const [path, command] of [
+			["12.control.private-label", "123"],
+			["private-master.12.control.up", "123"],
+			["12.control.up", "private-command"],
+		]) {
+			const { bridge, logs } = setup(true, command);
+			bridge.deviceManager.setBridge({ sendAndReceiveCommand: async () => {} });
+			await bridge.deviceManager.handleStateChange(`smartfriends.0.devices.${path}`, { val: true, ack: false });
+			assert.deepEqual(logs, ["Device 12: button control requested."]);
+		}
 	});
 
 	it("keeps control paths, commands and exception messages out of logs", async () => {
