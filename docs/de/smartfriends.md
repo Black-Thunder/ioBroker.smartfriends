@@ -32,9 +32,9 @@ Diese Einstellungen müssen in der Regel nicht geändert werden, solange man ein
 ![Ermitteln der Gateway-Parameter - Schritt 1](img/find_gateway_parameters_1.png)
 ![Ermitteln der Gateway-Parameter - Schritt ](img/find_gateway_parameters_2.png)
 
-Standardmäßig prüft der Adapter vor der Anmeldung die Zertifikatskette anhand der mitgelieferten Stammzertifizierungsstelle und die Identität des Gateways. Die Einstellungen erlauben nur IPv4-Adressen. Das Serverzertifikat muss die konfigurierte Adresse als IP-Eintrag im Feld „Subject Alternative Name“ (SAN) enthalten. Ein DNS-Name allein reicht nicht aus.
+Der Adapter verbindet sich weiterhin mit der eingetragenen IPv4-Adresse. Vor der Anmeldung prüft er standardmäßig die Zertifikatskette gegen die mitgelieferte Stamm-CA. Enthält das Serverzertifikat das Feld „Subject Alternative Name“ (SAN), muss die Adresse dort als IP-Eintrag stehen. Fehlt das Feld vollständig, prüft der Adapter stattdessen den exakten Zertifikatsnamen (CN) `homeserver`. Für Boxen mit diesem Zertifikatstyp musst du nichts ändern. Der gemeinsame Name unterscheidet allerdings nicht zwischen einzelnen Boxen.
 
-Nach einem Update kann eine bisher funktionierende Verbindung mit `ERR_TLS_CERT_ALTNAME_INVALID` scheitern. Prüfe, ob die eingetragene Adresse stimmt und im Gateway-Zertifikat enthalten ist. Frage bei Bedarf den Hersteller nach einem passenden Zertifikat oder Firmware-Update. Der Adapter wechselt nie automatisch zu einer unsicheren Verbindung.
+Bei `ERR_TLS_CERT_ALTNAME_INVALID` prüfe die eingetragene Adresse und das Gateway-Zertifikat. Ein abweichender SAN wird auch bei passendem CN abgelehnt. Der Adapter deaktiviert die Prüfung niemals automatisch.
 
 **SSL-Fehler ignorieren** ist standardmäßig deaktiviert. Bestehende Einstellungen bleiben erhalten. Mit dieser Ausnahme lässt der Adapter Verbindungen auch dann zu, wenn die Prüfung der Zertifikatskette oder der Identität fehlschlägt. Er protokolliert eine Warnung, weil sich ein Angreifer als Gateway ausgeben könnte.
 

@@ -18,7 +18,7 @@ This adapter enables a direct **local integration** of the **SmartFriends Box** 
 
 The adapter establishes a direct connection to the gateway to control and query devices locally.
 
-By default, the adapter verifies the gateway certificate chain against the bundled CA and checks the configured IPv4 address against the server certificate. After an update, existing connections will fail before login if the address is missing from the certificate's IP subject alternative names. Check the gateway address and certificate. There is no automatic fallback. The advanced **Ignore SSL errors** option disables enforcement of both checks and leaves the gateway unauthenticated.
+The adapter verifies the gateway certificate chain against the bundled CA before login. It checks the configured IPv4 address for certificates with a Subject Alternative Name (SAN). Existing SmartFriends boxes with no SAN and the exact common name `homeserver` continue to work without configuration changes. This shared name does not distinguish individual boxes. **Ignore SSL errors** is off by default and disables enforcement of both checks.
 
 ## Documentation:
 
@@ -38,7 +38,7 @@ By default, the adapter verifies the gateway certificate chain against the bundl
 
 ### __WORK IN PROGRESS__
 
-- (Black-Thunder) Verify the gateway TLS identity by default and report address mismatches before login.
+- (Black-Thunder) Verify the gateway TLS identity before login while supporting existing boxes with a CN-only `homeserver` certificate.
 - (Black-Thunder) Use the default gateway port (4300) when omitted, preserve configured ports and reject fractional ports as in Admin.
 
 ### 2.2.0-alpha.1 (2026-12-27)
